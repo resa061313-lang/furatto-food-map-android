@@ -1,0 +1,11 @@
+{
+  "appId": "com.yullin.furattomap",
+  "appName": "Furatto Korea Food Map",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

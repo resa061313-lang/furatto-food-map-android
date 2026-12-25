@@ -1,0 +1,20 @@
+# ── Android 껍데기는 GitHub Actions가 매 빌드마다 새로 만든다 (커밋 금지) ──
+/android/
+
+# ── 서명 키·비밀번호는 절대 커밋 금지 (GitHub Secrets 로만 전달) ──
+*.jks
+*.keystore
+keystore.properties
+*.properties
+
+# ── 빌드/도구 산출물 ──
+node_modules/
+build/
+.gradle/
+local.properties
+*.aab
+*.apk
+*.iml
+.idea/
+.DS_Store
+npm-debug.log*
