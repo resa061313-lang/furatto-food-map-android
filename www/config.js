@@ -31,15 +31,15 @@ window.FURATTO_APP_CONFIG = {
     /* ── ① 교체: AdMob 앱 ID (물결 ~) ──────────────────────────────
        AdMob 콘솔 > 앱 > Furatto Korea Food Map > 앱 설정 에서 확인
        지금은 자리표시 → 빌드 시 Google 테스트 앱 ID로 자동 대체됨 */
-    appId: 'ca-app-pub-9965492138369057~TEST_APP_ID',
+    appId: 'ca-app-pub-9965492138369057~8342611446',
 
     /* ── ② 교체: 배너 광고 단위 (슬래시 /) — 화면 맨 아래 고정 (적응형 배너) ──
        기본값 = Google 공식 Android 테스트 배너 ID */
-    bannerUnitId: 'ca-app-pub-3940256099942544/6300978111',
+    bannerUnitId: 'ca-app-pub-9965492138369057/6236369031',
 
     /* ── ③ 교체: 전면 광고 단위 (슬래시 /) — 지금은 자동으로 뜨는 곳 없음 ──
        앱 안에서 window.FurattoAds.showInterstitial() 을 부를 때만 표시
        기본값 = Google 공식 Android 테스트 전면 ID */
-    interstitialUnitId: 'ca-app-pub-3940256099942544/1033173712'
+    interstitialUnitId: 'ca-app-pub-9965492138369057/2492565142'
   }
 };
