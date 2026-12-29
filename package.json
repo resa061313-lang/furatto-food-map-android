@@ -1,10 +1,10 @@
 {
   "name": "furatto-food-map-android",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Furatto Korea Food Map — Google Play(.aab) Android 앱 껍데기 (Capacitor 9 + AdMob + GitHub Actions 자동 빌드)",
   "license": "UNLICENSED",
-  "androidVersionCode": 1,
+  "androidVersionCode": 2,
   "scripts": {
     "sync:web": "node scripts/sync-web.mjs",
     "build:bridge": "esbuild src/bridge.ts --bundle --format=iife --target=es2020 --legal-comments=none --outfile=www/native-bridge.js",

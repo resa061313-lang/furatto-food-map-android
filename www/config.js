@@ -20,7 +20,7 @@
  * ────────────────────────────────────────────────────────────── */
 window.FURATTO_APP_CONFIG = {
   appId: 'com.yullin.furattomap',
-  appVersion: '1.0.0',
+  appVersion: '1.0.1',
 
   admob: {
     enabled: true,
