@@ -1,0 +1,181 @@
+name: build-aab
+
+# Furatto Korea Food Map — Google Play(.aab) 자동 빌드
+# · main 에 push 하면 자동 실행
+# · Actions 탭 > build-aab > Run workflow 로 수동 실행 (build_type 선택)
+# · GitHub Secrets 에 업로드 키스토어 4개가 있으면 → 서명된 app-release.aab
+#   없으면 → 테스트용 app-debug.apk + app-debug.aab
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: "빌드 종류 (auto = 서명 키 있으면 release .aab / 없으면 debug .apk+.aab)"
+        type: choice
+        options:
+          - auto
+          - debug
+          - release
+        default: auto
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "README_KO.md"
+      - "**.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-aab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-android:
+    name: Android .aab build (Capacitor 9 + AdMob)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Set up JDK 21 (temurin)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK Platform 37.0 + Build-Tools 37.0.0
+        run: |
+          # API 37 은 마이너 버전 표기라 패키지 이름이 platforms;android-37.0 이다
+          sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0"
+          yes | sdkmanager --licenses > /dev/null || true
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Check web assets (index.html + photos + config.js)
+        run: |
+          set -e
+          test -f www/index.html
+          test -f www/config.js
+          grep -q 'config.js' www/index.html
+          grep -q 'native-bridge.js' www/index.html
+          PHOTOS=$(ls www/photos/*.jpg | wc -l)
+          echo "photos: ${PHOTOS}장"
+          test "${PHOTOS}" -ge 155
+
+      - name: Bundle AdMob native bridge (src/bridge.ts → www/native-bridge.js)
+        run: npm run build:bridge
+
+      - name: Add Capacitor Android platform (npx cap add android)
+        run: npx cap add android
+
+      - name: Generate launcher icons (@capacitor/assets)
+        run: >-
+          npx capacitor-assets generate --android
+          --iconBackgroundColor '#FFD2E0'
+          --iconBackgroundColorDark '#FFD2E0'
+          --splashBackgroundColor '#FFF9F6'
+          --splashBackgroundColorDark '#111827'
+
+      - name: Sync web assets & Capacitor plugins (npx cap sync android)
+        run: npx cap sync android
+
+      - name: Configure Android project (AdMob app ID · permissions · SDK · version · signing)
+        id: configure
+        env:
+          BUILD_TYPE: ${{ inputs.build_type || 'auto' }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: node scripts/configure-android.mjs
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Show configured Android files (for the build log)
+        run: |
+          echo "── AndroidManifest.xml ──"
+          sed -n '1,70p' android/app/src/main/AndroidManifest.xml
+          echo "── strings.xml ──"
+          cat android/app/src/main/res/values/strings.xml
+          echo "── variables.gradle (head) ──"
+          head -6 android/variables.gradle
+          echo "── build-info.json ──"
+          cat android/build-info.json
+
+      - name: Build signed release AAB (bundleRelease)
+        if: steps.configure.outputs.build == 'release'
+        working-directory: android
+        run: ./gradlew --no-daemon clean bundleRelease
+
+      - name: Build debug APK + debug AAB (test build)
+        if: steps.configure.outputs.build == 'debug'
+        working-directory: android
+        run: |
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            mkdir -p "$HOME/.android"
+            keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          ./gradlew --no-daemon clean assembleDebug bundleDebug
+
+      - name: Verify build outputs
+        if: always()
+        run: |
+          echo "== build outputs =="
+          find android/app/build/outputs -type f \( -name '*.aab' -o -name '*.apk' \) -exec ls -lh {} \; || true
+
+      - name: Upload signed release AAB (Google Play 업로드용)
+        if: steps.configure.outputs.build == 'release'
+        uses: actions/upload-artifact@v7
+        with:
+          name: furatto-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload debug APK + debug AAB (테스트 설치용)
+        if: steps.configure.outputs.build == 'debug'
+        uses: actions/upload-artifact@v7
+        with:
+          name: furatto-debug-apk-aab
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/bundle/debug/app-debug.aab
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "### Furatto Korea Food Map Android 빌드"
+            echo ""
+            echo "| 항목 | 값 |"
+            echo "| --- | --- |"
+            echo "| 빌드 모드 | \`${{ steps.configure.outputs.build || 'unknown' }}\` |"
+            echo "| 서명 | \`${{ steps.configure.outputs.signing || 'none' }}\` |"
+            echo "| AdMob 앱 ID (매니페스트) | \`${{ steps.configure.outputs.admob_app_id || '-' }}\` |"
+            echo "| 버전 | \`${{ steps.configure.outputs.version_name || '-' }}\` (versionCode ${{ steps.configure.outputs.version_code || '-' }}) |"
+            echo ""
+            echo "- \`release\` → Actions 실행 화면 아래 Artifacts 의 **furatto-release-aab** (Google Play Console 업로드용)"
+            echo "- \`debug\` → Artifacts 의 **furatto-debug-apk-aab** (테스트 폰에 바로 설치)"
+          } >> "$GITHUB_STEP_SUMMARY"
