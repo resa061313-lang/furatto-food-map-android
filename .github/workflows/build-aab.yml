@@ -76,7 +76,7 @@ jobs:
           grep -q 'native-bridge.js' www/index.html
           PHOTOS=$(ls www/photos/*.jpg | wc -l)
           echo "photos: ${PHOTOS}장"
-          test "${PHOTOS}" -ge 79
+          test "${PHOTOS}" -ge 155
 
       - name: Bundle AdMob native bridge (src/bridge.ts → www/native-bridge.js)
         run: npm run build:bridge

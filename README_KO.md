@@ -6,7 +6,7 @@
 
 - 앱 이름: **Furatto Korea Food Map** (일본어 `ふらっと韓国グルメマップ`)
 - 패키지명 (`applicationId`): **`com.yullin.furattomap`**
-- 내용: 한국 7도시 맛집 79곳 지도 · `日本語 / 한국어 / EN` 3개국어 · 사진 79장 · GPS 내 주변
+- 내용: 한국 7도시 맛집 **155곳** 지도 (서울 45·부산 45·제주 15·경주 12·전주 12·대구 13·여수 13) · `日本語 / 한국어 / EN` 3개국어 · 사진 155장 · GPS 내 주변
 - 버전: `1.0.0` (versionCode `1`)
 - SDK: compileSdk/targetSdk **37** · minSdk **26** (Capacitor 9 요구 사항 · Google Play 2026 기준)
 - 광고: Google AdMob (`@capacitor-community/admob` 9.1.2) — 하단 배너(고정) + 전면(원할 때 호출)
@@ -94,8 +94,8 @@ admob: {
 ```
 furatto-food-map-android/
 ├─ www/                    ← 앱 화면 (Capacitor webDir)
-│  ├─ index.html           ← ふらっと韓国グルメマップ 79곳 (mini-apps/korea-gourmet-map-jp + 꼬리표)
-│  ├─ photos/*.jpg         ← 맛집 사진 79장
+│  ├─ index.html           ← ふらっと韓国グルメマップ 155곳 (mini-apps/korea-gourmet-map-jp + 꼬리표)
+│  ├─ photos/*.jpg         ← 맛집 사진 155장
 │  ├─ config.js            ← AdMob 설정 (ID 3개는 여기서만 바꾸면 됨)
 │  └─ native-bridge.js     ← AdMob 브리지 (src/bridge.ts 를 esbuild 로 번들한 결과)
 ├─ assets/icon.png         ← 런처 아이콘 원본 512×512 (파스텔 핑크·스카이 도시락 + 핀 배지)

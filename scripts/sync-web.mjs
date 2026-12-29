@@ -55,6 +55,8 @@ if (!fs.existsSync(srcPhotos)) fail(`원본 photos/ 폴더가 없습니다: ${sr
 
 /* ── 1. index.html + 꼬리표 ──────────────────────────────────────────── */
 let html = fs.readFileSync(srcIndex, 'utf8');
+// GitHub Pages 를 가리키는 절대 사진 URL 을 앱 내장 상대경로로 바꾼다(오프라인 동작).
+html = html.replace(/https:\/\/resa061313-lang\.github\.io\/korea-gourmet-map\/photos\//g, 'photos/');
 // 원본에 이미 꼬리표가 들어 있으면 걷어 내고 다시 붙인다(중복 방지).
 html = html.replace(new RegExp(`\\n?${escapeRe(START)}[\\s\\S]*?${escapeRe(END)}\\n?`), '\n');
 if (!html.includes('</body>')) fail('원본 index.html 에 </body> 가 없습니다.');
@@ -67,7 +69,16 @@ log(`www/index.html ← ${path.relative(ROOT, srcIndex)} (${html.length.toLocale
 /* ── 2. photos/ 그대로 복사 ─────────────────────────────────────────── */
 const dstPhotos = path.join(WWW, 'photos');
 fs.mkdirSync(dstPhotos, { recursive: true });
-const srcFiles = fs.readdirSync(srcPhotos).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).sort();
+// 원본 photos/ 에 없는 사진(s16 이후 추가분)은 GitHub Pages 저장소의 photos/ 에서 가져온다.
+const extraPhotos = path.resolve(ROOT, '..', 'korea-gourmet-map', 'photos');
+const photoMap = new Map();
+for (const dir of [srcPhotos, extraPhotos]) {
+  if (!fs.existsSync(dir)) continue;
+  for (const f of fs.readdirSync(dir)) {
+    if (/\.(jpe?g|png|webp)$/i.test(f) && !photoMap.has(f)) photoMap.set(f, path.join(dir, f));
+  }
+}
+const srcFiles = [...photoMap.keys()].sort();
 const srcSet = new Set(srcFiles);
 let removed = 0;
 for (const f of fs.readdirSync(dstPhotos)) {
@@ -78,7 +89,7 @@ for (const f of fs.readdirSync(dstPhotos)) {
 }
 let copied = 0;
 for (const f of srcFiles) {
-  fs.copyFileSync(path.join(srcPhotos, f), path.join(dstPhotos, f));
+  fs.copyFileSync(photoMap.get(f), path.join(dstPhotos, f));
   copied++;
 }
 log(`www/photos/ ← ${copied}장 복사${removed ? ` (원본에 없는 ${removed}개 삭제)` : ''}`);
